@@ -285,8 +285,6 @@ export class ParallelogramGrid<T extends IPlacement> extends Grid<T>
     public override worldToGrid(worldPoint:Vec3):T
     {
         let result:Vec3 = v3();
-        let hitResult:HitResult | Location;
-        let placement:T = new this.placementConstructor(null, HitResult.OUT);
 
         switch (this._parallelogramGridType)
         {
@@ -298,33 +296,8 @@ export class ParallelogramGrid<T extends IPlacement> extends Grid<T>
                     const b:number = -(this._cell.width - this._shift.x + this._gap.x);
                     const c:number = this._cell.height - this._shift.y * 2 + this._gap.y;
                     const d:number = this._shift.y + this._gap.y;
-                    const determinant:number = a * d - b * c;
-                    const u:number = worldPoint.x - this._anchor.x;
-                    const v:number = worldPoint.y - this._anchor.y;
 
-                    const centerX:number = (d * this._cell.halfWidth - b * this._cell.halfHeight) / determinant;
-                    const centerY:number = (-c * this._cell.halfWidth + a * this._cell.halfHeight) / determinant;
-
-                    const gridX:number = (d * u - b * v) / determinant - centerX;
-                    const gridY:number = (-c * u + a * v) / determinant - centerY;
-
-                    result.set(Math.round(gridX), Math.round(gridY));
-
-                    let cellPos:Vec3 = null;
-
-                    for (let dx = -1; dx <= 1 && cellPos == null; dx++)
-                    {
-                        for (let dy = -1; dy <= 1 && cellPos == null; dy++)
-                        {
-                            const candidate:Vec3 = v3(result.x + dx, result.y + dy);
-
-                            if (this._cell.isPointInside(worldPoint, this.gridToWorld(candidate, this._gridToWorldScratch), false) == HitResult.IN)
-                                cellPos = candidate;
-                        }
-                    }
-
-                    if (cellPos != null)
-                        result = cellPos;
+                    result = this.refineByNeighborSearch(worldPoint, this.solveWorldToGrid(a, b, c, d, worldPoint, result));
                 }
                 else
                 {
@@ -341,33 +314,8 @@ export class ParallelogramGrid<T extends IPlacement> extends Grid<T>
                     const b:number = -(this._shift.x + this._gap.x);
                     const c:number = this._cell.height - this._shift.y * 2 + this._gap.y;
                     const d:number = this._cell.height - this._shift.y + this._gap.y;
-                    const determinant:number = a * d - b * c;
-                    const u:number = worldPoint.x - this._anchor.x;
-                    const v:number = worldPoint.y - this._anchor.y;
 
-                    const centerX:number = (d * this._cell.halfWidth - b * this._cell.halfHeight) / determinant;
-                    const centerY:number = (-c * this._cell.halfWidth + a * this._cell.halfHeight) / determinant;
-
-                    const gridX:number = (d * u - b * v) / determinant - centerX;
-                    const gridY:number = (-c * u + a * v) / determinant - centerY;
-
-                    result.set(Math.round(gridX), Math.round(gridY));
-
-                    let cellPos:Vec3 = null;
-
-                    for (let dx = -1; dx <= 1 && cellPos == null; dx++)
-                    {
-                        for (let dy = -1; dy <= 1 && cellPos == null; dy++)
-                        {
-                            const candidate:Vec3 = v3(result.x + dx, result.y + dy);
-
-                            if (this._cell.isPointInside(worldPoint, this.gridToWorld(candidate, this._gridToWorldScratch), false) == HitResult.IN)
-                                cellPos = candidate;
-                        }
-                    }
-
-                    if (cellPos != null)
-                        result = cellPos;
+                    result = this.refineByNeighborSearch(worldPoint, this.solveWorldToGrid(a, b, c, d, worldPoint, result));
                 }
                 else
                 {
@@ -384,33 +332,8 @@ export class ParallelogramGrid<T extends IPlacement> extends Grid<T>
                     const b:number = -(this._cell.width - this._shift.x * 2 + this._gap.x);
                     const c:number = this._shift.y + this._gap.y;
                     const d:number = this._cell.height - this._shift.y * 2 + this._gap.y;
-                    const determinant:number = a * d - b * c;
-                    const u:number = worldPoint.x - this._anchor.x;
-                    const v:number = worldPoint.y - this._anchor.y;
 
-                    const centerX:number = (d * this._cell.halfWidth - b * this._cell.halfHeight) / determinant;
-                    const centerY:number = (-c * this._cell.halfWidth + a * this._cell.halfHeight) / determinant;
-
-                    const gridX:number = (d * u - b * v) / determinant - centerX;
-                    const gridY:number = (-c * u + a * v) / determinant - centerY;
-
-                    result.set(Math.round(gridX), Math.round(gridY));
-
-                    let cellPos:Vec3 = null;
-
-                    for (let dx = -1; dx <= 1 && cellPos == null; dx++)
-                    {
-                        for (let dy = -1; dy <= 1 && cellPos == null; dy++)
-                        {
-                            const candidate:Vec3 = v3(result.x + dx, result.y + dy);
-
-                            if (this._cell.isPointInside(worldPoint, this.gridToWorld(candidate, this._gridToWorldScratch), false) == HitResult.IN)
-                                cellPos = candidate;
-                        }
-                    }
-
-                    if (cellPos != null)
-                        result = cellPos;
+                    result = this.refineByNeighborSearch(worldPoint, this.solveWorldToGrid(a, b, c, d, worldPoint, result));
                 }
                 else
                 {
@@ -427,33 +350,8 @@ export class ParallelogramGrid<T extends IPlacement> extends Grid<T>
                     const b:number = -(this._cell.width - this._shift.x * 2 + this._gap.x);
                     const c:number = this._cell.height - this._shift.y + this._gap.y;
                     const d:number = this._cell.height - this._shift.y * 2 + this._gap.y;
-                    const determinant:number = a * d - b * c;
-                    const u:number = worldPoint.x - this._anchor.x;
-                    const v:number = worldPoint.y - this._anchor.y;
 
-                    const centerX:number = (d * this._cell.halfWidth - b * this._cell.halfHeight) / determinant;
-                    const centerY:number = (-c * this._cell.halfWidth + a * this._cell.halfHeight) / determinant;
-
-                    const gridX:number = (d * u - b * v) / determinant - centerX;
-                    const gridY:number = (-c * u + a * v) / determinant - centerY;
-
-                    result.set(Math.round(gridX), Math.round(gridY));
-
-                    let cellPos:Vec3 = null;
-
-                    for (let dx = -1; dx <= 1 && cellPos == null; dx++)
-                    {
-                        for (let dy = -1; dy <= 1 && cellPos == null; dy++)
-                        {
-                            const candidate:Vec3 = v3(result.x + dx, result.y + dy);
-
-                            if (this._cell.isPointInside(worldPoint, this.gridToWorld(candidate, this._gridToWorldScratch), false) == HitResult.IN)
-                                cellPos = candidate;
-                        }
-                    }
-
-                    if (cellPos != null)
-                        result = cellPos;
+                    result = this.refineByNeighborSearch(worldPoint, this.solveWorldToGrid(a, b, c, d, worldPoint, result));
                 }
                 else
                 {
@@ -464,29 +362,6 @@ export class ParallelogramGrid<T extends IPlacement> extends Grid<T>
             }
         }
 
-        hitResult = this._cell.isPointInside(worldPoint, this.gridToWorld(result, this._gridToWorldScratch), true);
-
-        switch (hitResult)
-        {
-            case HitResult.IN:
-            {
-                placement = new this.placementConstructor(result, HitResult.IN);
-                break;
-            }
-            default:
-            {
-                if (hitResult != HitResult.OUT)
-                    result.add(this.neighbors.get(hitResult));
-
-                hitResult = this._cell.isPointInside(worldPoint, this.gridToWorld(result, this._gridToWorldScratch), false); // Эта проверка нужна если между ячейками есть отступ
-
-                if (hitResult == HitResult.IN)
-                    placement = new this.placementConstructor(result, HitResult.IN);
-
-                break;
-            }
-        }
-
-        return placement;
+        return this.finalizePlacement(worldPoint, result);
     }
 }

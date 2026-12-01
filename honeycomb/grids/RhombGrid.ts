@@ -130,8 +130,6 @@ export class RhombGrid<T extends IPlacement> extends Grid<T>
     public override worldToGrid(worldPoint:Vec3):T
     {
         let result:Vec3 = v3();
-        let hitResult:HitResult | Location;
-        let placement:T = new this.placementConstructor(null, HitResult.OUT);
 
         if (this._cell.type == CellType.ISO_HEXAGON_FLAT)
         {
@@ -151,21 +149,7 @@ export class RhombGrid<T extends IPlacement> extends Grid<T>
 
             result.set(Math.round(gridX), Math.round(gridY));
 
-            let cellPos:Vec3 = null;
-
-            for (let dx = -1; dx <= 1 && cellPos == null; dx++)
-            {
-                for (let dy = -1; dy <= 1 && cellPos == null; dy++)
-                {
-                    const candidate:Vec3 = v3(result.x + dx, result.y + dy);
-
-                    if (this._cell.isPointInside(worldPoint, this.gridToWorld(candidate, this._gridToWorldScratch), false) == HitResult.IN)
-                        cellPos = candidate;
-                }
-            }
-
-            if (cellPos != null)
-                result = cellPos;
+            result = this.refineByNeighborSearch(worldPoint, result);
         }
         else if (this._cell.type == CellType.ISO_HEXAGON_POINTY)
         {
@@ -186,21 +170,7 @@ export class RhombGrid<T extends IPlacement> extends Grid<T>
 
             result.set(Math.round(gridX), Math.round(gridY));
 
-            let cellPos:Vec3 = null;
-
-            for (let dx = -1; dx <= 1 && cellPos == null; dx++)
-            {
-                for (let dy = -1; dy <= 1 && cellPos == null; dy++)
-                {
-                    const candidate:Vec3 = v3(result.x + dx, result.y + dy);
-
-                    if (this._cell.isPointInside(worldPoint, this.gridToWorld(candidate, this._gridToWorldScratch), false) == HitResult.IN)
-                        cellPos = candidate;
-                }
-            }
-
-            if (cellPos != null)
-                result = cellPos;
+            result = this.refineByNeighborSearch(worldPoint, result);
         }
         else
         {
@@ -211,29 +181,6 @@ export class RhombGrid<T extends IPlacement> extends Grid<T>
             result.y = Math.floor((worldPointWithAnchor.y / shiftWithGap.y - (worldPointWithAnchor.x - shiftWithGap.x) / shiftWithGap.x) * 0.5);
         }
 
-        hitResult = this._cell.isPointInside(worldPoint, this.gridToWorld(result, this._gridToWorldScratch), true);
-
-        switch (hitResult)
-        {
-            case HitResult.IN:
-            {
-                placement = new this.placementConstructor(result, HitResult.IN);
-                break;
-            }
-            default:
-            {
-                if (hitResult != HitResult.OUT)
-                    result.add(this.neighbors.get(hitResult));
-
-                hitResult = this._cell.isPointInside(worldPoint, this.gridToWorld(result, this._gridToWorldScratch), false); // Эта проверка нужна если между ячейками есть отступ
-
-                if (hitResult == HitResult.IN)
-                    placement = new this.placementConstructor(result, HitResult.IN);
-
-                break;
-            }
-        }
-
-        return placement;
+        return this.finalizePlacement(worldPoint, result);
     }
 }

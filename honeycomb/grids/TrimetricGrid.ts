@@ -89,17 +89,8 @@ export class TrimetricGrid<T extends IPlacement> extends RectangleGrid<T>
                 const b:number = -this._shift.x;
                 const c:number = this._shift.y;
                 const d:number = this._cell.height - this._shift.y + this._gap.y;
-                const determinant:number = a * d - b * c;
-                const u:number = worldPoint.x - this._anchor.x;
-                const v:number = worldPoint.y - this._anchor.y;
 
-                const centerX:number = (d * this._cell.halfWidth - b * this._cell.halfHeight) / determinant;
-                const centerY:number = (-c * this._cell.halfWidth + a * this._cell.halfHeight) / determinant;
-
-                const gridX:number = (d * u - b * v) / determinant - centerX;
-                const gridY:number = (-c * u + a * v) / determinant - centerY;
-
-                result.set(Math.round(gridX), Math.round(gridY));
+                this.solveWorldToGrid(a, b, c, d, worldPoint, result);
                 break;
             }
             case CellType.PARALLELOGRAM_BOTTOM:
@@ -108,17 +99,8 @@ export class TrimetricGrid<T extends IPlacement> extends RectangleGrid<T>
                 const b:number = this._shift.x;
                 const c:number = -this._shift.y;
                 const d:number = this._cell.height - this._shift.y + this._gap.y;
-                const determinant:number = a * d - b * c;
-                const u:number = worldPoint.x - this._anchor.x;
-                const v:number = worldPoint.y - this._anchor.y;
 
-                const centerX:number = (d * this._cell.halfWidth - b * this._cell.halfHeight) / determinant;
-                const centerY:number = (-c * this._cell.halfWidth + a * this._cell.halfHeight) / determinant;
-
-                const gridX:number = (d * u - b * v) / determinant - centerX;
-                const gridY:number = (-c * u + a * v) / determinant - centerY;
-
-                result.set(Math.round(gridX), Math.round(gridY));
+                this.solveWorldToGrid(a, b, c, d, worldPoint, result);
                 break;
             }
             default:
