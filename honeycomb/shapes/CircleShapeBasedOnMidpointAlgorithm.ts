@@ -1,7 +1,6 @@
 import { _decorator, v3, Vec3 } from 'cc';
 import { Shape } from '../abstractions/Shape';
 import { IPlacement } from '../placements/IPlacement';
-import { Location } from '../enums/Location';
 import { HitResult } from '../enums/HitResult';
 const { ccclass } = _decorator;
 
