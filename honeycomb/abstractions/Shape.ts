@@ -45,10 +45,26 @@ export abstract class Shape<T extends IPlacement>
         return this._placementsMap.get(key)
     }
 
+    // INFO: индекс ячейки в _placements по её координате в сетке.
+    // Базовый вариант — линейный поиск, O(n).
+    // Для шейпов с закономерной нумерацией
+    // переопределять соответствующей формулой (см. RectangleShape)
     public getIndexByCellPos(cellPos:Vec3):number
     {
-        // TODO: расчитать для всех сеток
-        return 0;
+        for (let i = 0; i < this._placements.length; i++)
+        {
+            const pos:Vec3 = this._placements[i].cellPos;
+
+            if (pos.x == cellPos.x && pos.y == cellPos.y && pos.z == cellPos.z)
+                return i;
+        }
+
+        return -1;
+    }
+
+    public getCellPosByIndex(index:number):Vec3
+    {
+        return this._placements[index] != null ? this._placements[index].cellPos : null;
     }
 
     public add(cellPos:Vec3):boolean
