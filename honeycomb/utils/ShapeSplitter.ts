@@ -151,4 +151,29 @@ export class ShapeSplitter
 
         return side;
     }
+
+    public static splitByConcentricRings(shape:IPlacement[], cols:number, rows:number, fromCenter:boolean = true):IPlacement[][]
+    {
+        const rings:IPlacement[][] = [];
+        const maxRing:number = Math.floor(Math.min(cols, rows) / 2);
+
+        for (let ring = 0; ring <= maxRing; ring++)
+        {
+            const line:IPlacement[] = [];
+
+            for (let r = ring; r < rows - ring; r++)
+            {
+                for (let c = ring; c < cols - ring; c++)
+                {
+                    // только граница кольца
+                    if (r === ring || r === rows - ring - 1 || c === ring || c === cols - ring - 1)
+                        line.push(shape[r * cols + c]);
+                }
+            }
+
+            rings.push(line);
+        }
+
+        return fromCenter ? rings.reverse() : rings;
+    }
 }
