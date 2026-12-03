@@ -1,7 +1,14 @@
-import { _decorator, v3, Vec3 } from 'cc';
+import { _decorator, Enum, v2, Vec2 } from 'cc';
 import { IPlacement } from '../placements/IPlacement';
 import { Location } from '../enums/Location';
 const { ccclass } = _decorator;
+
+export enum SplitDistanceMetric
+{
+    MANHATTAN,
+    CHEBYSHEV,
+}
+Enum(SplitDistanceMetric);
 
 @ccclass('ShapeSplitter')
 export class ShapeSplitter
@@ -175,5 +182,152 @@ export class ShapeSplitter
         }
 
         return fromCenter ? rings.reverse() : rings;
+    }
+
+    public static splitByChessboard(shape:IPlacement[], cols:number, rows:number):IPlacement[][]
+    {
+        const black:IPlacement[] = [];
+        const white:IPlacement[] = [];
+
+        for (let r = 0; r < rows; r++)
+        {
+            for (let c = 0; c < cols; c++)
+            {
+                const cell:IPlacement = shape[r * cols + c];
+
+                if ((r + c) % 2 === 0)
+                    black.push(cell);
+                else
+                    white.push(cell);
+            }
+        }
+
+        return [black, white];
+    }
+
+    /**
+     * Группирует ячейки по «манхэттенскому расстоянию» от указанной точки (угла/центра). Идеально для «волновых» эффектов.
+     * @param shape 
+     * @param cols 
+     * @param rows 
+     * @param origin 
+     * @param metric 
+     * @returns 
+     */
+    public static splitByDistanceFrom(shape:IPlacement[], cols:number, rows:number, origin:Vec2 = v2(0, 0), metric:SplitDistanceMetric = SplitDistanceMetric.MANHATTAN):IPlacement[][]
+    {
+        const map:Map<number, IPlacement[]> = new Map<number, IPlacement[]>();
+
+        for (let r = 0; r < rows; r++)
+        {
+            for (let c = 0; c < cols; c++)
+            {
+                const d = metric === SplitDistanceMetric.MANHATTAN
+                    ? Math.abs(c - origin.x) + Math.abs(r - origin.y)
+                    : Math.max(Math.abs(c - origin.x), Math.abs(r - origin.y));
+
+                if (!map.has(d))
+                    map.set(d, []);
+
+                map.get(d)!.push(shape[r * cols + c]);
+            }
+        }
+
+        return Array.from(map.keys()).sort((a, b) => a - b).map(k => map.get(k)!);
+    }
+
+    public static splitByBorder(shape:IPlacement[], cols:number, rows:number):IPlacement[][]
+    {
+        const border:IPlacement[] = [];
+        const inner:IPlacement[] = [];
+
+        for (let r = 0; r < rows; r++)
+        {
+            for (let c = 0; c < cols; c++)
+            {
+                const cell:IPlacement = shape[r * cols + c];
+
+                if (r === 0 || r === rows - 1 || c === 0 || c === cols - 1)
+                    border.push(cell);
+                else
+                    inner.push(cell);
+            }
+        }
+
+        return [border, inner];
+    }
+
+    public static splitByQuadrants(shape:IPlacement[], cols:number, rows:number):IPlacement[][]
+    {
+        const midC:number = Math.ceil(cols / 2);
+        const midR:number = Math.ceil(rows / 2);
+
+        const quadrants:IPlacement[][] = [[], [], [], []]; // LT, RT, LB, RB
+
+        for (let r = 0; r < rows; r++)
+        {
+            for (let c = 0; c < cols; c++)
+            {
+                const cell:IPlacement = shape[r * cols + c];
+                const qi:number = (r < midR ? 0 : 2) + (c < midC ? 0 : 1);
+
+                quadrants[qi].push(cell);
+            }
+        }
+
+        return quadrants;
+    }
+
+    public static splitByRandom(shape:IPlacement[], groupCount:number, seed = 1):IPlacement[][]
+    {
+        // Простой LCG, чтобы результат был детерминированным
+        let s:number = seed >>> 0;
+        const rand = () => (s = (s * 1664525 + 1013904223) >>> 0) / 0xffffffff;
+
+        const groups:IPlacement[][] = Array.from({ length: groupCount }, () => []);
+        const shuffled = [...shape];
+
+        for (let i = shuffled.length - 1; i > 0; i--)
+        {
+            const j = Math.floor(rand() * (i + 1));
+            [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+        }
+
+        shuffled.forEach((cell, i) => groups[i % groupCount].push(cell));
+
+        return groups;
+    }
+
+    /**
+     * произвольный порядок обхода (универсальный)
+     * @param shape 
+     * @param cols 
+     * @param rows 
+     * @param order 
+     * @param groupSize 
+     * @returns 
+     */
+    public static splitByOrder(shape:IPlacement[], cols:number, rows:number, order:(r:number, c:number) => number, groupSize = 1):IPlacement[][]
+    {
+        const indexed:{ cell:IPlacement; key:number }[] = [];
+
+        for (let r = 0; r < rows; r++)
+        {
+            for (let c = 0; c < cols; c++)
+            {
+                indexed.push({ cell: shape[r * cols + c], key: order(r, c) });
+            }
+        }
+
+        indexed.sort((a, b) => a.key - b.key);
+
+        const result:IPlacement[][] = [];
+
+        for (let i = 0; i < indexed.length; i += groupSize)
+        {
+            result.push(indexed.slice(i, i + groupSize).map(x => x.cell));
+        }
+
+        return result;
     }
 }
